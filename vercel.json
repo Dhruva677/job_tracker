@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/saved", "destination": "/routes/saved/index.html" },
+    { "source": "/dashboard", "destination": "/routes/dashboard/index.html" },
+    { "source": "/digest", "destination": "/routes/digest/index.html" },
+    { "source": "/settings", "destination": "/routes/settings/index.html" },
+    { "source": "/proof", "destination": "/routes/proof/index.html" }
+  ]
+}

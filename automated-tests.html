@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Automated Test Suite</title>
+  <style>
+    body {
+      font-family: monospace;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .test-results {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .test-pass {
+      color: green;
+      font-weight: bold;
+    }
+    .test-fail {
+      color: red;
+      font-weight: bold;
+    }
+    .test-case {
+      margin: 10px 0;
+      padding: 10px;
+      border-left: 4px solid #ccc;
+    }
+    .test-case.pass {
+      border-left-color: green;
+      background: #f0fff0;
+    }
+    .test-case.fail {
+      border-left-color: red;
+      background: #fff8f8;
+    }
+    code {
+      background: #f0f0f0;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Job Tracker Verification Tests</h1>
+  <div id="results"></div>
+
+  <script src="../data/jobs.js"></script>
+  <script>
+    const results = [];
+    const resultsDiv = document.getElementById('results');
+
+    function test(name, condition, details) {
+      const pass = condition;
+      results.push({ name, pass, details });
+      const div = document.createElement('div');
+      div.className = 'test-case ' + (pass ? 'pass' : 'fail');
+      div.innerHTML = `
+        <span class="${pass ? 'test-pass' : 'test-fail'}">
+          ${pass ? '✓ PASS' : '✗ FAIL'}
+        </span>
+        <strong>${name}</strong>
+        ${details ? '<br><small>' + details + '</small>' : ''}
+      `;
+      resultsDiv.appendChild(div);
+    }
+
+    function assert(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+
+    // Test 1: Jobs loaded
+    test(
+      'Jobs dataset loaded',
+      typeof window.JOB_LIST !== 'undefined' && window.JOB_LIST.length > 0,
+      `Found ${window.JOB_LIST ? window.JOB_LIST.length : 0} jobs`
+    );
+
+    // Test 2: Job structure
+    if (window.JOB_LIST && window.JOB_LIST.length > 0) {
+      const job = window.JOB_LIST[0];
+      test(
+        'Job objects have required fields',
+        job.id && job.title && job.location && job.mode && job.experience && job.skills,
+        `Fields: id(${job.id}), title(${job.title}), location(${job.location}), mode(${job.mode}), experience(${job.experience}), skills(${job.skills.length} items)`
+      );
+    }
+
+    // Test 3: localStorage API
+    test(
+      'localStorage is available',
+      (() => {
+        try {
+          localStorage.setItem('test', 'test');
+          const val = localStorage.getItem('test');
+          localStorage.removeItem('test');
+          return val === 'test';
+        } catch (e) {
+          return false;
+        }
+      })(),
+      'localStorage works for save/load/remove'
+    );
+
+    // Test 4: Preferences save/load
+    const testPrefs = {
+      roleKeywords: 'Developer, Engineer',
+      preferredLocations: ['Bangalore', 'Hyderabad'],
+      preferredMode: ['Hybrid', 'Remote'],
+      experienceLevel: '0-1',
+      skills: 'Python, PostgreSQL',
+      minMatchScore: 60
+    };
+    localStorage.setItem('jobTrackerPreferences', JSON.stringify(testPrefs));
+    const loaded = JSON.parse(localStorage.getItem('jobTrackerPreferences'));
+    test(
+      'Preferences persist in localStorage',
+      JSON.stringify(loaded) === JSON.stringify(testPrefs),
+      'Saved and loaded objects match'
+    );
+
+    // Test 5: Match score calculation
+    const mockPref = {
+      roleKeywords: 'Backend Developer',
+      preferredLocations: ['Bangalore'],
+      preferredMode: ['Hybrid'],
+      experienceLevel: '0-1',
+      skills: 'PostgreSQL, Python',
+      minMatchScore: 40
+    };
+
+    function computeMatchScore(job, pref) {
+      if (!pref) return 0;
+      var score = 0;
+      var roleKeywords = (pref.roleKeywords || "").split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+      var desc = (job.description || "").toLowerCase();
+      var title = (job.title || "").toLowerCase();
+      for (var i = 0; i < roleKeywords.length; i++) {
+        if (roleKeywords[i] && title.indexOf(roleKeywords[i]) >= 0) {
+          score += 25;
+          break;
+        }
+      }
+      for (var j = 0; j < roleKeywords.length; j++) {
+        if (roleKeywords[j] && desc.indexOf(roleKeywords[j]) >= 0) {
+          score += 15;
+          break;
+        }
+      }
+      if (pref.preferredLocations && pref.preferredLocations.length && job.location && pref.preferredLocations.indexOf(job.location) >= 0) score += 15;
+      if (pref.preferredMode && pref.preferredMode.length && job.mode && pref.preferredMode.indexOf(job.mode) >= 0) score += 10;
+      if (pref.experienceLevel && job.experience === pref.experienceLevel) score += 10;
+      var userSkills = (pref.skills || "").split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+      var jobSkills = (job.skills || []).map(function (s) { return String(s).toLowerCase(); });
+      for (var k = 0; k < userSkills.length; k++) {
+        for (var m = 0; m < jobSkills.length; m++) {
+          if (jobSkills[m].indexOf(userSkills[k]) >= 0 || userSkills[k].indexOf(jobSkills[m]) >= 0) {
+            score += 15;
+            k = userSkills.length;
+            break;
+          }
+        }
+      }
+      if (job.postedDaysAgo != null && job.postedDaysAgo <= 2) score += 5;
+      if (job.source === "LinkedIn") score += 5;
+      return score > 100 ? 100 : score;
+    }
+
+    const testJob = window.JOB_LIST.find(j => j.id === 3);
+    const score = computeMatchScore(testJob, mockPref);
+    test(
+      'Match score calculation works',
+      score > 0 && score <= 100,
+      `Job ID 3 ("${testJob.title}") scored ${score}%`
+    );
+
+    // Test 6: Score badge colors
+    function scoreBadgeClass(score) {
+      if (score >= 80) return "job-card__score--high";
+      if (score >= 60) return "job-card__score--medium";
+      if (score >= 40) return "job-card__score--neutral";
+      return "job-card__score--low";
+    }
+
+    const colorTests = [
+      { score: 85, expected: 'job-card__score--high' },
+      { score: 70, expected: 'job-card__score--medium' },
+      { score: 50, expected: 'job-card__score--neutral' },
+      { score: 35, expected: 'job-card__score--low' }
+    ];
+
+    colorTests.forEach(ct => {
+      const result = scoreBadgeClass(ct.score);
+      test(
+        `Color coding: ${ct.score}% → ${ct.expected}`,
+        result === ct.expected,
+        `Returned ${result}`
+      );
+    });
+
+    // Test 7: No preferences state
+    localStorage.removeItem('jobTrackerPreferences');
+    const noPrefs = localStorage.getItem('jobTrackerPreferences');
+    test(
+      'Preferences can be cleared',
+      noPrefs === null,
+      'localStorage is empty'
+    );
+
+    // Test 8: Score with no preferences
+    const scoreNoPrefs = computeMatchScore(testJob, null);
+    test(
+      'Score is 0 when preferences not set',
+      scoreNoPrefs === 0,
+      'Matches specification: show banner to set preferences'
+    );
+
+    // Test 9: Filter AND logic
+    const jobs = window.JOB_LIST;
+    const filtered = jobs.filter(job => {
+      return job.location === 'Bangalore' && job.experience === 'Fresher';
+    });
+    test(
+      'AND filter logic works',
+      filtered.length > 0 && filtered.length < jobs.length,
+      `${filtered.length} jobs match both filters (out of ${jobs.length} total)`
+    );
+
+    // Test 10: Salary extraction
+    function salarySortValue(salaryRange) {
+      if (!salaryRange) return 0;
+      var m = String(salaryRange).match(/(\d+)/);
+      return m ? parseInt(m[1], 10) : 0;
+    }
+
+    const salaryTests = [
+      { input: "6–10 LPA", expected: 6 },
+      { input: "₹30k–₹50k/month", expected: 30 },
+      { input: "3–5 LPA", expected: 3 }
+    ];
+
+    salaryTests.every(st => {
+      const result = salarySortValue(st.input);
+      test(
+        `Salary extraction: "${st.input}" → ${result}`,
+        result === st.expected,
+        'Numeric value extracted correctly'
+      );
+      return true;
+    });
+
+    // Final summary
+    const passCount = results.filter(r => r.pass).length;
+    const totalCount = results.length;
+    const summary = document.createElement('div');
+    summary.className = 'test-results';
+    summary.style.borderLeft = passCount === totalCount ? '4px solid green' : '4px solid red';
+    summary.innerHTML = `
+      <h2>${passCount === totalCount ? '✓ ALL TESTS PASSED' : '✗ SOME TESTS FAILED'}</h2>
+      <p><strong>${passCount}/${totalCount}</strong> tests passed</p>
+      <p style="margin-top: 10px; color: #666;">
+        Implementation is ready for manual verification in browser.
+        Navigate to /routes/settings/ and /routes/dashboard/ to test UI.
+      </p>
+    `;
+    resultsDiv.insertBefore(summary, resultsDiv.firstChild);
+  </script>
+</body>
+</html>

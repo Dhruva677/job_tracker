@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Proof – Job Notification Tracker | KodNest Premium Build System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --kn-color-bg-page: #f7f6f3;
+        --kn-color-text-primary: #111111;
+        --kn-color-accent: #8b0000;
+        --kn-color-border-subtle: rgba(17, 17, 17, 0.08);
+        --kn-color-border-strong: rgba(17, 17, 17, 0.18);
+
+        --kn-space-xs: 8px;
+        --kn-space-sm: 16px;
+        --kn-space-md: 24px;
+        --kn-space-lg: 40px;
+        --kn-space-xl: 64px;
+
+        --kn-radius-sm: 4px;
+        --kn-radius-md: 8px;
+
+        --kn-transition-fast: 180ms ease-in-out;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: var(--kn-color-bg-page);
+        color: var(--kn-color-text-primary);
+      }
+
+      .page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .top-bar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 var(--kn-space-md);
+        height: 64px;
+        background: var(--kn-color-bg-page);
+        border-bottom: 1px solid var(--kn-color-border-subtle);
+      }
+
+      .top-bar__brand {
+        font-size: 16px;
+        font-weight: 500;
+      }
+
+      .top-bar__brand a {
+        text-decoration: none;
+        color: inherit;
+      }
+
+      .top-nav {
+        display: flex;
+        align-items: center;
+        gap: var(--kn-space-sm);
+      }
+
+      .top-nav__list {
+        display: flex;
+        align-items: center;
+        gap: var(--kn-space-md);
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+
+      .top-nav__link {
+        position: relative;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--kn-color-text-primary);
+        padding: 4px 0;
+        transition: color var(--kn-transition-fast),
+          border-color var(--kn-transition-fast);
+      }
+
+      .top-nav__link::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: -4px;
+        width: 0;
+        height: 2px;
+        background: var(--kn-color-accent);
+        transition: width var(--kn-transition-fast);
+      }
+
+      .top-nav__link:hover {
+        color: var(--kn-color-accent);
+      }
+
+      .top-nav__link--active {
+        color: var(--kn-color-accent);
+      }
+
+      .top-nav__link--active::after {
+        width: 100%;
+      }
+
+      .top-nav__toggle {
+        display: none;
+        padding: 8px;
+        border-radius: var(--kn-radius-sm);
+        border: 1px solid var(--kn-color-border-subtle);
+        background: transparent;
+        cursor: pointer;
+        transition: background-color var(--kn-transition-fast),
+          border-color var(--kn-transition-fast);
+      }
+
+      .top-nav__toggle:hover {
+        background: rgba(17, 17, 17, 0.02);
+        border-color: var(--kn-color-border-strong);
+      }
+
+      .top-nav__toggle-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .top-nav__toggle-line {
+        width: 16px;
+        height: 2px;
+        background: var(--kn-color-text-primary);
+      }
+
+      .main {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        padding: var(--kn-space-xl) var(--kn-space-md) var(--kn-space-xl);
+      }
+
+      .route {
+        width: 100%;
+        max-width: 720px;
+      }
+
+      .route__title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: 0.02em;
+        margin: 0 0 var(--kn-space-sm);
+      }
+
+      .route__subtitle {
+        font-size: 17px;
+        line-height: 1.7;
+        margin: 0;
+        color: rgba(17, 17, 17, 0.7);
+      }
+
+      @media (max-width: 768px) {
+        .top-nav__list {
+          position: absolute;
+          top: 64px;
+          right: 0;
+          left: 0;
+          background: var(--kn-color-bg-page);
+          border-bottom: 1px solid var(--kn-color-border-subtle);
+          flex-direction: column;
+          align-items: flex-start;
+          padding: var(--kn-space-sm) var(--kn-space-md);
+          gap: var(--kn-space-sm);
+          display: none;
+        }
+
+        .top-nav--open .top-nav__list {
+          display: flex;
+        }
+
+        .top-nav__toggle {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="top-bar">
+        <div class="top-bar__brand">
+          <a href="../../index.html">Job Notification Tracker</a>
+        </div>
+        <nav class="top-nav" id="top-nav">
+          <button
+            class="top-nav__toggle"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+          >
+            <span class="top-nav__toggle-lines">
+              <span class="top-nav__toggle-line"></span>
+              <span class="top-nav__toggle-line"></span>
+              <span class="top-nav__toggle-line"></span>
+            </span>
+          </button>
+          <ul class="top-nav__list">
+            <li>
+              <a
+                href="../../index.html"
+                class="top-nav__link"
+                >Dashboard</a
+              >
+            </li>
+            <li>
+              <a
+                href="../saved/index.html"
+                class="top-nav__link"
+                >Saved</a
+              >
+            </li>
+            <li>
+              <a
+                href="../digest/index.html"
+                class="top-nav__link"
+                >Digest</a
+              >
+            </li>
+            <li>
+              <a
+                href="../settings/index.html"
+                class="top-nav__link"
+                >Settings</a
+              >
+            </li>
+            <li>
+              <a
+                href="../proof/index.html"
+                class="top-nav__link top-nav__link--active"
+                >Proof</a
+              >
+            </li>
+          </ul>
+        </nav>
+      </header>
+
+      <main class="main">
+        <div class="route">
+          <h1 class="route__title">Proof</h1>
+          <p class="route__subtitle">
+            Placeholder for artifact collection and proof of completion.
+          </p>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        var navEl = document.getElementById("top-nav");
+        var toggleButton = navEl.querySelector(".top-nav__toggle");
+
+        toggleButton.addEventListener("click", function () {
+          var isOpen = navEl.classList.toggle("top-nav--open");
+          toggleButton.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        });
+      })();
+    </script>
+  </body>
+</html>
